@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../models/breed.dart';
 import '../services/cat_api_service.dart';
+import '../widgets/breed_image.dart';
+import 'breed_detail_page.dart';
+import 'profile_page.dart';
 
-/// Tahap 1: daftar ras dengan empat keadaan data
-/// (loading, data, kosong, error + coba lagi).
+/// Daftar ras dengan empat keadaan data.
 /// Di Tahap 3 pemanggilan service dipindah ke Provider.
 class BreedListPage extends StatefulWidget {
-  const BreedListPage({super.key});
+  final String email; // dikirim dari halaman login lewat constructor
+
+  const BreedListPage({super.key, required this.email});
 
   @override
   State<BreedListPage> createState() => _BreedListPageState();
@@ -32,7 +36,21 @@ class _BreedListPageState extends State<BreedListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ras Kucing')),
+      appBar: AppBar(
+        title: const Text('Ras Kucing'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person),
+            tooltip: 'Profil',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProfilePage(email: widget.email),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: FutureBuilder<List<Breed>>(
         future: _futureBreeds,
         builder: (context, snapshot) {
@@ -70,33 +88,22 @@ class _BreedTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 56,
-          height: 56,
-          child: breed.imageUrl == null
-              ? const Icon(Icons.pets)
-              : Image.network(
-                  breed.imageUrl!,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return const Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    );
-                  },
-                  errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.broken_image),
-                ),
+      // Hero: tag harus sama dengan tag di halaman detail.
+      leading: Hero(
+        tag: 'breed-image-${breed.id}',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: BreedImage(url: breed.imageUrl, width: 56, height: 56),
         ),
       ),
       title: Text(breed.name),
       subtitle: Text('Asal: ${breed.origin}'),
+      trailing: const Icon(Icons.chevron_right),
+      // Seluruh objek Breed dikirim lewat constructor (W1).
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => BreedDetailPage(breed: breed)),
+      ),
     );
   }
 }
