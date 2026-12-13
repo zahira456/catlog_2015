@@ -6,11 +6,9 @@ import '../services/cat_api_service.dart';
 enum LoadStatus { loading, success, error }
 
 /// Menyimpan data ras dari API, status pemuatan, dan filter asal negara.
-/// Widget tidak lagi memanggil service sendiri.
 class BreedProvider extends ChangeNotifier {
   final CatApiService _service;
 
-  // Service bisa diganti dari luar agar mudah diuji dengan MockClient.
   BreedProvider({CatApiService? service})
       : _service = service ?? CatApiService();
 
@@ -23,14 +21,12 @@ class BreedProvider extends ChangeNotifier {
   String get errorMessage => _errorMessage;
   String? get selectedOrigin => _selectedOrigin;
 
-  /// Daftar negara asal yang unik dan terurut, untuk pilihan filter.
   List<String> get origins {
     final set = _breeds.map((b) => b.origin).where((o) => o != '-').toSet();
     final list = set.toList()..sort();
     return list;
   }
 
-  /// Daftar yang tampil di layar, sudah memperhitungkan filter.
   List<Breed> get filteredBreeds {
     final origin = _selectedOrigin;
     if (origin == null) return List.unmodifiable(_breeds);
@@ -38,7 +34,6 @@ class BreedProvider extends ChangeNotifier {
   }
 
   Future<void> loadBreeds() async {
-    // Status awal sudah loading. Notify hanya saat "coba lagi".
     if (_status != LoadStatus.loading) {
       _status = LoadStatus.loading;
       notifyListeners();
@@ -62,4 +57,8 @@ class BreedProvider extends ChangeNotifier {
     _selectedOrigin = origin;
     notifyListeners();
   }
+
+  /// Foto galeri satu ras.
+  Future<List<String>> loadGallery(String breedId) =>
+      _service.fetchBreedImages(breedId);
 }

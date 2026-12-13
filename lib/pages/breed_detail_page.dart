@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/breed.dart';
+import '../providers/favorite_provider.dart';
+import '../widgets/breed_gallery.dart';
 import '../widgets/breed_image.dart';
 
 /// Menerima satu objek Breed lewat constructor (W1).
+/// Status favorit dibaca dari FavoriteProvider yang sama dengan daftar (W3).
 class BreedDetailPage extends StatelessWidget {
   final Breed breed;
 
@@ -12,15 +16,24 @@ class BreedDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final isFav = context.watch<FavoriteProvider>().isFavorite(breed.id);
 
     return Scaffold(
-      appBar: AppBar(title: Text(breed.name)),
+      appBar: AppBar(
+        title: Text(breed.name),
+        actions: [
+          IconButton(
+            icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
+            color: isFav ? Colors.red : null,
+            tooltip: isFav ? 'Hapus dari favorit' : 'Tambah ke favorit',
+            onPressed: () => context.read<FavoriteProvider>().toggle(breed),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Tag sama dengan tag di daftar, sehingga gambar "terbang"
-            // dari daftar ke halaman ini.
             Hero(
               tag: 'breed-image-${breed.id}',
               child: BreedImage(
@@ -40,10 +53,8 @@ class BreedDetailPage extends StatelessWidget {
                   const SizedBox(height: 16),
                   _InfoRow(label: 'Asal', value: breed.origin),
                   _InfoRow(label: 'Kelompok', value: breed.breedGroup),
-                  _InfoRow(
-                      label: 'Berat', value: '${breed.weightMetric} kg'),
-                  _InfoRow(
-                      label: 'Tinggi', value: '${breed.heightMetric} cm'),
+                  _InfoRow(label: 'Berat', value: '${breed.weightMetric} kg'),
+                  _InfoRow(label: 'Tinggi', value: '${breed.heightMetric} cm'),
                   _InfoRow(
                       label: 'Usia hidup', value: '${breed.lifeSpan} tahun'),
                   const SizedBox(height: 16),
@@ -69,6 +80,11 @@ class BreedDetailPage extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(breed.history),
                   ],
+                  const SizedBox(height: 16),
+                  Text('Galeri', style: textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  BreedGallery(breedId: breed.id),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
