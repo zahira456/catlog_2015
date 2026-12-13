@@ -1,40 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/breed.dart';
-import '../services/cat_api_service.dart';
+import '../providers/breed_provider.dart';
+import '../providers/favorite_provider.dart';
 import '../widgets/breed_image.dart';
 import 'breed_detail_page.dart';
 import 'profile_page.dart';
 
-/// Daftar ras dengan empat keadaan data.
-/// Di Tahap 3 pemanggilan service dipindah ke Provider.
-class BreedListPage extends StatefulWidget {
+/// Sekarang StatelessWidget: semua state ada di provider.
+class BreedListPage extends StatelessWidget {
   final String email; // dikirim dari halaman login lewat constructor
 
   const BreedListPage({super.key, required this.email});
 
   @override
-  State<BreedListPage> createState() => _BreedListPageState();
-}
-
-class _BreedListPageState extends State<BreedListPage> {
-  final _service = CatApiService();
-  late Future<List<Breed>> _futureBreeds;
-
-  @override
-  void initState() {
-    super.initState();
-    _futureBreeds = _service.fetchBreeds();
-  }
-
-  void _retry() {
-    setState(() {
-      _futureBreeds = _service.fetchBreeds();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
+    // watch: widget dibangun ulang setiap provider memanggil notifyListeners().
+    final provider = context.watch<BreedProvider>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ras Kucing'),
@@ -44,38 +28,77 @@ class _BreedListPageState extends State<BreedListPage> {
             tooltip: 'Profil',
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => ProfilePage(email: widget.email),
-              ),
+              MaterialPageRoute(builder: (_) => ProfilePage(email: email)),
             ),
           ),
         ],
       ),
-      body: FutureBuilder<List<Breed>>(
-        future: _futureBreeds,
-        builder: (context, snapshot) {
-          // 1. Loading
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          // 2. Error + tombol coba lagi
-          if (snapshot.hasError) {
-            return _ErrorView(
-              message: snapshot.error.toString(),
-              onRetry: _retry,
-            );
-          }
-          // 3. Kosong
-          final breeds = snapshot.data ?? [];
-          if (breeds.isEmpty) {
-            return const Center(child: Text('Belum ada data ras kucing.'));
-          }
-          // 4. Data
-          return ListView.builder(
-            itemCount: breeds.length,
-            itemBuilder: (context, index) => _BreedTile(breed: breeds[index]),
-          );
-        },
+      body: _buildBody(context, provider),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, BreedProvider provider) {
+    switch (provider.status) {
+      // 1. Loading
+      case LoadStatus.loading:
+        return const Center(child: CircularProgressIndicator());
+
+      // 2. Error + tombol coba lagi
+      case LoadStatus.error:
+        return _ErrorView(
+          message: provider.errorMessage,
+          // read: hanya memanggil aksi, tidak perlu membangun ulang.
+          onRetry: () => context.read<BreedProvider>().loadBreeds(),
+        );
+
+      case LoadStatus.success:
+        // 3. Kosong
+        if (provider.filteredBreeds.isEmpty && provider.origins.isEmpty) {
+          return const Center(child: Text('Belum ada data ras kucing.'));
+        }
+        // 4. Data
+        final breeds = provider.filteredBreeds;
+        return Column(
+          children: [
+            _OriginFilter(provider: provider),
+            Expanded(
+              child: ListView.builder(
+                itemCount: breeds.length,
+                itemBuilder: (context, index) =>
+                    _BreedTile(breed: breeds[index]),
+              ),
+            ),
+          ],
+        );
+    }
+  }
+}
+
+class _OriginFilter extends StatelessWidget {
+  final BreedProvider provider;
+  const _OriginFilter({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: DropdownButtonFormField<String?>(
+        initialValue: provider.selectedOrigin,
+        decoration: const InputDecoration(
+          labelText: 'Negara asal',
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+        items: [
+          const DropdownMenuItem<String?>(
+            value: null,
+            child: Text('Semua negara'),
+          ),
+          ...provider.origins.map(
+            (o) => DropdownMenuItem<String?>(value: o, child: Text(o)),
+          ),
+        ],
+        onChanged: (value) => context.read<BreedProvider>().setOrigin(value),
       ),
     );
   }
@@ -87,8 +110,9 @@ class _BreedTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isFav = context.watch<FavoriteProvider>().isFavorite(breed.id);
+
     return ListTile(
-      // Hero: tag harus sama dengan tag di halaman detail.
       leading: Hero(
         tag: 'breed-image-${breed.id}',
         child: ClipRRect(
@@ -98,8 +122,12 @@ class _BreedTile extends StatelessWidget {
       ),
       title: Text(breed.name),
       subtitle: Text('Asal: ${breed.origin}'),
-      trailing: const Icon(Icons.chevron_right),
-      // Seluruh objek Breed dikirim lewat constructor (W1).
+      trailing: IconButton(
+        icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
+        color: isFav ? Colors.red : null,
+        tooltip: isFav ? 'Hapus dari favorit' : 'Tambah ke favorit',
+        onPressed: () => context.read<FavoriteProvider>().toggle(breed),
+      ),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => BreedDetailPage(breed: breed)),

@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/favorite_provider.dart';
+import '../widgets/breed_image.dart';
+import 'breed_detail_page.dart';
 import 'login_page.dart';
 
-/// Halaman profil dan pengaturan.
-/// Tahap 5 menambah pengaturan yang disimpan di shared_preferences.
+/// Halaman profil: email (dari constructor) dan daftar favorit (dari provider).
+/// Tahap 5 menambah pengaturan di shared_preferences.
 /// Tahap 7 mengganti logout dengan FirebaseAuth.signOut().
 class ProfilePage extends StatelessWidget {
-  final String email; // dikirim lewat constructor (W1)
+  final String email;
 
   const ProfilePage({super.key, required this.email});
 
   void _logout(BuildContext context) {
-    // pushAndRemoveUntil dengan (route) => false: seluruh tumpukan halaman
-    // dibuang, sehingga setelah logout tombol Back tidak kembali ke aplikasi.
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginPage()),
@@ -22,6 +24,8 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final favorites = context.watch<FavoriteProvider>().favorites;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: ListView(
@@ -39,12 +43,37 @@ class ProfilePage extends StatelessWidget {
             child: Text(email, style: Theme.of(context).textTheme.titleMedium),
           ),
           const SizedBox(height: 24),
+          Text(
+            'Ras favorit (${favorites.length})',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          if (favorites.isEmpty)
+            const Text('Belum ada favorit. Ketuk ikon hati pada daftar ras.')
+          else
+            ...favorites.map(
+              (breed) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: BreedImage(url: breed.imageUrl, width: 48, height: 48),
+                ),
+                title: Text(breed.name),
+                subtitle: Text(breed.origin),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => BreedDetailPage(breed: breed),
+                  ),
+                ),
+              ),
+            ),
+          const Divider(height: 32),
           const ListTile(
             leading: Icon(Icons.settings),
             title: Text('Pengaturan'),
             subtitle: Text('Segera hadir'),
           ),
-          const Divider(),
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Keluar'),

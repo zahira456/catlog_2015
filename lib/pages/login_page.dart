@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'breed_list_page.dart';
 import 'register_page.dart';
 
-/// Tahap 2: login masih tampilan saja (belum Firebase).
+/// Login masih tampilan saja (belum Firebase).
 /// Di Tahap 7 isi _submit diganti pemanggilan Firebase Authentication.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
