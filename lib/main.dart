@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'pages/breed_list_page.dart';
+import 'pages/login_page.dart';
 
 void main() {
   runApp(const RasKucingApp());
@@ -12,14 +12,15 @@ class RasKucingApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'RasKucing',
+      title: 'Catlog',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3D5A80)),
         useMaterial3: true,
       ),
-      // Tahap 1: langsung ke daftar ras. Login ditambahkan di Tahap 2 dan 7.
-      home: const BreedListPage(),
+      // Tahap 2: aplikasi dimulai dari login.
+      // Tahap 7: diganti penjaga berbasis authStateChanges (Firebase).
+      home: const LoginPage(),
     );
   }
 }
