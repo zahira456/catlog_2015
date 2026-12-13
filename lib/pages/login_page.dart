@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'breed_list_page.dart';
 import 'register_page.dart';
 
-/// Login masih tampilan saja (belum Firebase).
+/// Tahap 2: login masih tampilan saja (belum Firebase).
 /// Di Tahap 7 isi _submit diganti pemanggilan Firebase Authentication.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -51,7 +51,7 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.pets, size: 72),
+                  Image.asset('assets/images/logo.png', height: 96),
                   const SizedBox(height: 8),
                   Text('Catlog',
                       style: Theme.of(context).textTheme.headlineMedium),
