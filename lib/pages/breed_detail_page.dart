@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../models/breed.dart';
-import '../providers/favorite_provider.dart';
 import '../widgets/breed_gallery.dart';
 import '../widgets/breed_image.dart';
+import '../widgets/favorite_button.dart';
 
 /// Menerima satu objek Breed lewat constructor (W1).
 /// Status favorit dibaca dari FavoriteProvider yang sama dengan daftar (W3).
@@ -16,19 +15,11 @@ class BreedDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final isFav = context.watch<FavoriteProvider>().isFavorite(breed.id);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(breed.name),
-        actions: [
-          IconButton(
-            icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
-            color: isFav ? Colors.red : null,
-            tooltip: isFav ? 'Hapus dari favorit' : 'Tambah ke favorit',
-            onPressed: () => context.read<FavoriteProvider>().toggle(breed),
-          ),
-        ],
+        actions: [FavoriteButton(breed: breed)],
       ),
       body: SingleChildScrollView(
         child: Column(

@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../models/breed.dart';
 import '../providers/breed_provider.dart';
-import '../providers/favorite_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/breed_image.dart';
+import '../widgets/favorite_button.dart';
 import 'breed_detail_page.dart';
 import 'profile_page.dart';
 
@@ -129,7 +129,6 @@ class _BreedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isFav = context.watch<FavoriteProvider>().isFavorite(breed.id);
     final textTheme = Theme.of(context).textTheme;
 
     return Card(
@@ -153,13 +152,7 @@ class _BreedCard extends StatelessWidget {
                   Positioned(
                     top: 4,
                     right: 4,
-                    child: IconButton.filledTonal(
-                      icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
-                      color: isFav ? Colors.red : null,
-                      tooltip: isFav ? 'Hapus dari favorit' : 'Tambah ke favorit',
-                      onPressed: () =>
-                          context.read<FavoriteProvider>().toggle(breed),
-                    ),
+                    child: FavoriteButton(breed: breed, tonal: true),
                   ),
                 ],
               ),
@@ -198,8 +191,6 @@ class _BreedTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isFav = context.watch<FavoriteProvider>().isFavorite(breed.id);
-
     return ListTile(
       leading: Hero(
         tag: 'breed-image-${breed.id}',
@@ -210,12 +201,7 @@ class _BreedTile extends StatelessWidget {
       ),
       title: Text(breed.name),
       subtitle: Text('Asal: ${breed.origin}'),
-      trailing: IconButton(
-        icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
-        color: isFav ? Colors.red : null,
-        tooltip: isFav ? 'Hapus dari favorit' : 'Tambah ke favorit',
-        onPressed: () => context.read<FavoriteProvider>().toggle(breed),
-      ),
+      trailing: FavoriteButton(breed: breed),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => BreedDetailPage(breed: breed)),

@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/favorite_provider.dart';
+import '../providers/settings_provider.dart';
 import '../widgets/breed_image.dart';
 import 'breed_detail_page.dart';
 import 'login_page.dart';
 
-/// Halaman profil: email (dari constructor) dan daftar favorit (dari provider).
-/// Tahap 5 menambah pengaturan di shared_preferences.
-/// Tahap 7 mengganti logout dengan FirebaseAuth.signOut().
+/// Profil: email (constructor), favorit (provider + SQLite), pengaturan
+/// (provider + shared_preferences).
+/// Tahap Firebase: logout diganti FirebaseAuth.signOut().
 class ProfilePage extends StatelessWidget {
   final String email;
 
@@ -25,6 +26,7 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final favorites = context.watch<FavoriteProvider>().favorites;
+    final settings = context.watch<SettingsProvider>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
@@ -50,31 +52,58 @@ class ProfilePage extends StatelessWidget {
           const SizedBox(height: 8),
           if (favorites.isEmpty)
             const Text('Belum ada favorit. Ketuk ikon hati pada daftar ras.')
-          else
+          else ...[
+            const Text('Geser ke kiri untuk menghapus.'),
+            const SizedBox(height: 8),
             ...favorites.map(
-              (breed) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: BreedImage(url: breed.imageUrl, width: 48, height: 48),
+              (breed) => Dismissible(
+                // Gesture swipe-to-delete (W6).
+                key: ValueKey(breed.id),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  color: Colors.red,
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 16),
+                  child: const Icon(Icons.delete, color: Colors.white),
                 ),
-                title: Text(breed.name),
-                subtitle: Text(breed.origin),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BreedDetailPage(breed: breed),
+                onDismissed: (_) =>
+                    context.read<FavoriteProvider>().remove(breed),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child:
+                        BreedImage(url: breed.imageUrl, width: 48, height: 48),
+                  ),
+                  title: Text(breed.name),
+                  subtitle: Text(breed.origin),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BreedDetailPage(breed: breed),
+                    ),
                   ),
                 ),
               ),
             ),
+          ],
           const Divider(height: 32),
-          const ListTile(
-            leading: Icon(Icons.settings),
-            title: Text('Pengaturan'),
-            subtitle: Text('Segera hadir'),
+          Text('Pengaturan', style: Theme.of(context).textTheme.titleMedium),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Mode gelap'),
+            value: settings.isDark,
+            onChanged: (_) => context.read<SettingsProvider>().toggleDark(),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tampilan grid'),
+            value: settings.isGrid,
+            onChanged: (_) => context.read<SettingsProvider>().toggleGrid(),
+          ),
+          const Divider(height: 32),
           ListTile(
+            contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.logout),
             title: const Text('Keluar'),
             onTap: () => _logout(context),
