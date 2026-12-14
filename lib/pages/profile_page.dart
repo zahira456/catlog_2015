@@ -3,24 +3,25 @@ import 'package:provider/provider.dart';
 
 import '../providers/favorite_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/auth_service.dart';
 import '../widgets/breed_image.dart';
 import 'breed_detail_page.dart';
-import 'login_page.dart';
 
 /// Profil: email (constructor), favorit (provider + SQLite), pengaturan
 /// (provider + shared_preferences).
-/// Tahap Firebase: logout diganti FirebaseAuth.signOut().
 class ProfilePage extends StatelessWidget {
   final String email;
 
   const ProfilePage({super.key, required this.email});
 
-  void _logout(BuildContext context) {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-      (route) => false,
-    );
+  Future<void> _logout(BuildContext context) async {
+    final auth = context.read<AuthService>();
+    final navigator = Navigator.of(context);
+
+    await auth.logout();
+    // AuthGate mendengar authStateChanges dan menampilkan halaman login.
+    // Tutup halaman profil dan semua halaman di atasnya.
+    navigator.popUntil((route) => route.isFirst);
   }
 
   @override

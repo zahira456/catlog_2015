@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'breed_list_page.dart';
+import '../services/auth_service.dart';
 import 'register_page.dart';
 
-/// Tahap 2: login masih tampilan saja (belum Firebase).
-/// Di Tahap 7 isi _submit diganti pemanggilan Firebase Authentication.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -17,6 +16,7 @@ class _LoginPageState extends State<LoginPage> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -25,18 +25,24 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // pushReplacement: halaman login dibuang dari tumpukan,
-    // jadi tombol Back tidak kembali ke login.
-    // Email dikirim ke halaman berikutnya lewat constructor (W1).
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BreedListPage(email: _emailCtrl.text.trim()),
-      ),
-    );
+    // Ambil objek yang dibutuhkan SEBELUM await, agar tidak memakai
+    // context setelah jeda asinkron.
+    final auth = context.read<AuthService>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _loading = true);
+    try {
+      await auth.login(_emailCtrl.text.trim(), _passCtrl.text);
+      // Berhasil: AuthGate mendengar authStateChanges dan otomatis
+      // menampilkan halaman utama. Tidak perlu Navigator di sini.
+    } on AuthException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -95,15 +101,24 @@ class _LoginPageState extends State<LoginPage> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: _submit,
-                      child: const Text('Masuk'),
+                      onPressed: _loading ? null : _submit,
+                      child: _loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Masuk'),
                     ),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const RegisterPage()),
-                    ),
+                    onPressed: _loading
+                        ? null
+                        : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const RegisterPage()),
+                            ),
                     child: const Text('Belum punya akun? Daftar'),
                   ),
                 ],
