@@ -57,7 +57,12 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset('assets/images/logo.png', height: 96),
+                  Image.asset(
+                    'assets/images/logo.png',
+                    height: 96,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.pets, size: 96),
+                  ),
                   const SizedBox(height: 8),
                   Text('Catlog',
                       style: Theme.of(context).textTheme.headlineMedium),
