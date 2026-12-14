@@ -56,6 +56,23 @@ class Breed {
     );
   }
 
+  /// Bentuknya sengaja sama dengan JSON API, sehingga hasilnya bisa dibaca
+  /// kembali oleh fromJson. Dipakai untuk menyimpan favorit ke SQLite.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'origin': origin,
+        'temperament': temperament,
+        'description': description,
+        'history': history,
+        'breed_group': breedGroup,
+        'alt_names': altNames,
+        'life_span': lifeSpan,
+        'weight': {'metric': weightMetric},
+        'height': {'metric': heightMetric},
+        if (imageUrl != null) 'image': {'url': imageUrl},
+      };
+
   // weight dan height berbentuk {"imperial": "...", "metric": "..."}.
   static String _metric(dynamic value) {
     if (value is Map<String, dynamic>) {
